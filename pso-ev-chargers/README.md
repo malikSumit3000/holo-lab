@@ -1,6 +1,6 @@
-# Swarm: PSO in 15 minutes
+# Swarm: PSO in 14 minutes
 
-Particle swarm optimization (PSO), taught in 15 minutes and applied to one question: where should KSEB place 5 new EV chargers in Kozhikode?
+Particle swarm optimization (PSO), taught in 14 minutes and applied to one question: where should KSEB place 5 new EV chargers in Kozhikode?
 
 Optimization group project, IIM Kozhikode.
 
@@ -10,6 +10,6 @@ Optimization group project, IIM Kozhikode.
 
 - A scroll-driven explainer of PSO: the fitness and velocity equations, a live playground, and our project from data to answer.
 - A built-in simulator that runs the real model in the browser.
-- A presentation mode: press **▶ Present · 15:00** in the top bar and the page plays the whole talk by itself. Space or → steps to the next screen, P pauses and resumes, Esc stops. Without Present, Space scrolls step by step.
+- A presentation mode: press **▶ Present · 14:00** in the top bar and the page plays the whole talk by itself. Space or → steps to the next screen, P pauses and resumes, Esc stops. Without Present, Space scrolls step by step.
 
 The whole site is one self-contained file, `index.html`.
