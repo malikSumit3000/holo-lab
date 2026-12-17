@@ -878,18 +878,18 @@ for(const g of document.querySelectorAll(".bento,.chain,.terms,.tally,.lims,.nex
 /* ---------- chapters, notes, story bars ---------- */
 const CH=[
  ["Cold open",0.9167,["Ask: how would you place 5 chargers in a whole city?","Agenda: about 5 minutes on PSO, 10 on our project, then questions."]],
- ["The problem",1.1986,["31 hotspots; 10 chargers today; average trip 7.95 km, 9% within 2 km.","Brief: 5 new sites, 2 DC + 2 AC ports each.","Why hard: 10 numbers, 1.8 billion grid options, cliffs in the score."]],
- ["Nature's idea",0.3995,["Swipe with ← →. Keep moving, remember your best, follow the flock.","Biryani hunt: the WhatsApp group is gbest."]],
- ["The general recipe",2.9965,["Two equations and the loop.","Fitness = flat hunting: commute is the goal, over budget is a small fine, no pets is a huge fine. Flat B wins with 25. The searcher only sees the number.","Velocity toy: one dot's three arrows. Playground: Balanced, No gossip, No memory, No brakes play by themselves."]],
- ["Data collection",0.8989,["Three buckets: collected by us (41 points), published (5), assumed (4).","Dataset cards: what, how, estimates, limits, used for."]],
- ["Analysis",1.3984,["Raw counts → log weights: beach vs college goes from 267× to 2×.","80% AC (78% at busy places, auto stands are all AC). 120 a day is our assumption, about 1,600 EVs; tested 90 and 150. Peak: AC capacity 4.7 vs 38.6 needed.","Assign to nearest charger → F = 5,252 today. Charts: every hotspot is beyond 2 km."]],
- ["The model",0.7991,["One particle = 10 numbers in km.","The one-card problem. Rules table is Q&A backup."]],
- ["Our fitness",1.2984,["Same flat hunt: travel = commute; too far and queues = small fines; sea or side-by-side sites = deal-breaker.","Fine sizes set priorities: deal-breakers, queues, distance, travel.","Today 5,252, mostly the too-far fine → our plan 425."]],
- ["Our velocity",0.9988,["Same equation in km: w 0.9 → 0.4, c1 = c2 = 2, vmax 3.2 km.","Read the worked example out loud.","Converges by iteration ~90; one run under 0.1 s."]],
- ["Watch it run",1.6981,["Iterations 0–15: F 789 → 487. As w falls, moves shrink. Converges at 425.","Then the live simulator runs the same swarm (seed 2) and ends at 425."]],
- ["The answer",1.0988,["Read the 5 sites. 7.95 → 1.11 km, 9% → 89%, worst 14.4 → 2.9 km.","Site table: AC overloads with 2 ports. Recommend 4 AC ports."]],
- ["Does it hold up?",0.8989,["Same budget for all. PSO 431, DE 448, exact shortlist 460.","20 wins, 7 ties, 0 losses in 27 stress tests.","If asked about review counts as demand: weakest link; weighting moves sites ~1.5 km."]],
- ["Next steps",0.3995,["Site visits, real usage data, add cost, phase the build.","Then questions: tap a tile to jump."]]];
+ ["The problem",1.1533,["31 hotspots; 10 chargers today; average trip 7.95 km, 9% within 2 km.","Brief: 5 new sites, 2 DC + 2 AC ports each.","Why hard: 10 numbers, 1.8 billion grid options, cliffs in the score."]],
+ ["Nature's idea",0.9167,["Swipe with ← →. Keep moving, remember your best, follow the flock.","Biryani hunt: the WhatsApp group is gbest."]],
+ ["The general recipe",2.8833,["Two equations and the loop.","Fitness = flat hunting: commute is the goal, over budget is a small fine, no pets is a huge fine. Flat B wins with 25. The searcher only sees the number.","Velocity toy: one dot's three arrows. Playground: Balanced, No gossip, No memory, No brakes play by themselves."]],
+ ["Data collection",0.8649,["Three buckets: collected by us (41 points), published (5), assumed (4).","Dataset cards: what, how, estimates, limits, used for."]],
+ ["Analysis",1.3456,["Raw counts → log weights: beach vs college goes from 267× to 2×.","80% AC (78% at busy places, auto stands are all AC). 120 a day is our assumption, about 1,600 EVs; tested 90 and 150. Peak: AC capacity 4.7 vs 38.6 needed.","Assign to nearest charger → F = 5,252 today. Charts: every hotspot is beyond 2 km."]],
+ ["The model",0.7689,["One particle = 10 numbers in km.","The one-card problem. Rules table is Q&A backup."]],
+ ["Our fitness",1.2493,["Same flat hunt: travel = commute; too far and queues = small fines; sea or side-by-side sites = deal-breaker.","Fine sizes set priorities: deal-breakers, queues, distance, travel.","Today 5,252, mostly the too-far fine → our plan 425."]],
+ ["Our velocity",0.9611,["Same equation in km: w 0.9 → 0.4, c1 = c2 = 2, vmax 3.2 km.","Read the worked example out loud.","Converges by iteration ~90; one run under 0.1 s."]],
+ ["Watch it run",1.6339,["Iterations 0–15: F 789 → 487. As w falls, moves shrink. Converges at 425.","Then the live simulator runs the same swarm (seed 2) and ends at 425."]],
+ ["The answer",1.0573,["Read the 5 sites. 7.95 → 1.11 km, 9% → 89%, worst 14.4 → 2.9 km.","Site table: AC overloads with 2 ports. Recommend 4 AC ports."]],
+ ["Does it hold up?",0.8649,["Same budget for all. PSO 431, DE 448, exact shortlist 460.","20 wins, 7 ties, 0 losses in 27 stress tests.","If asked about review counts as demand: weakest link; weighting moves sites ~1.5 km."]],
+ ["Next steps",0.3844,["Site visits, real usage data, add cost, phase the build.","Then questions: tap a tile to jump."]]];
 const secs=[...document.querySelectorAll("main>section")];
 $("segs").innerHTML=CH.map((c,i)=>`<button data-c="${i}" aria-label="Go to ${c[0]}"><i><b></b></i></button>`).join("");
 const segB=[...$("segs").querySelectorAll("b")];
@@ -1213,7 +1213,7 @@ if(!RM)for(const el of document.querySelectorAll(".tile,.eqc,.mcard div,.tally d
 for(const el of document.querySelectorAll(".tile,.eqc,.mcard div,.tally div,.next div,.terms div"))el.style.transition="rotate .25s ease-out, transform .35s cubic-bezier(.2,.8,.2,1)";
 
 /* ---------- presentation autoplay: the talk plays itself in 15 minutes ---------- */
-const PLAN=[["open",55,"hold"],["problem",53.936,"cont"],["hard",17.979,"hold"],["nature",23.972,"slides"],["recipe",29.965,"hold"],["fitgen",47.943,"hold"],["forces",53.936,"cont"],["play",47.943,"play"],["data",53.936,"hold"],["analysis",68.319,"cont"],["anaout",15.582,"hold"],["model",47.943,"hold"],["ourfit",77.908,"hold"],["ourvel",59.929,"hold"],["run",47.943,"cont"],["run",53.936,"sim"],["answer",35.957,"hold"],["sitesec",29.965,"hold"],["proof",53.936,"hold"],["qa",23.972,"hold"]];
+const PLAN=[["open",55,"hold"],["problem",51.898,"cont"],["hard",17.3,"hold"],["nature",55,"slides"],["recipe",28.833,"hold"],["fitgen",46.131,"hold"],["forces",51.898,"cont"],["play",46.131,"play"],["data",51.898,"hold"],["analysis",65.737,"cont"],["anaout",14.993,"hold"],["model",46.131,"hold"],["ourfit",74.964,"hold"],["ourvel",57.664,"hold"],["run",46.131,"cont"],["run",51.898,"sim"],["answer",34.598,"hold"],["sitesec",28.833,"hold"],["proof",51.898,"hold"],["qa",23.064,"hold"]];
 const PTOTAL=900,PSPD=+(new URLSearchParams(location.search).get("pspeed"))||1,GL=1.1;
 const PR={on:false,run:false,acc:0,t0:0,beats:[],cur:-1,slide:-1,simOk:false,done:false,hold:0};
 const docTop=el=>{let t=0,e=el;while(e){t+=e.offsetTop;e=e.offsetParent}return t};
