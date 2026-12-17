@@ -30,9 +30,10 @@ html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!
 </style>
 </head>
 <body>
-<canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="sky" aria-hidden="true"></canvas><canvas id="buildfx" aria-hidden="true"></canvas>
 <style>
 #sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#buildfx{position:fixed;inset:0;width:100%;height:100%;z-index:18;pointer-events:none}
 main{position:relative;z-index:1}
 #bar{position:fixed;top:0;left:0;right:0;z-index:20;padding:10px max(12px,2vw) 10px;background:linear-gradient(rgb(6 24 29/.92),rgb(6 24 29/0))}
 #segs{display:flex;gap:4px}
@@ -939,7 +940,7 @@ let legacyStops=[];function buildStops(){stops=[];for(const sec of secs){
       if(np<=p+H*.2)break;out.push(Math.round(np));p=np}}
   if(maxY-out.at(-1)>H*.15)out.push(Math.round(maxY));
   stops=[...new Set(out.map(Math.round))].sort((a,b)=>a-b)}
-let goT=null,goAt=0;function go(dir){const busy=goT!=null&&performance.now()-goAt<1300;const y=busy?goT:scrollY;const t=dir>0?stops.find(s=>s>y+8):[...stops].reverse().find(s=>s<y-8);if(t!=null){goT=t;goAt=performance.now();smoothTo(t)}}
+let goT=null,goAt=0;function go(dir){const busy=goT!=null&&performance.now()-goAt<1300;const y=busy?goT:scrollY;const t=dir>0?stops.find(s=>s>y+8):[...stops].reverse().find(s=>s<y-8);if(t!=null){goT=t;goAt=performance.now();smoothTo(t);if(dir>0)buildTo(t)}}
 
 /* ---------- timer, notes, full screen ---------- */
 let tOn=false,tAcc=0,tStart=0;const el=()=>tAcc+(tOn?performance.now()-tStart:0);
@@ -1259,7 +1260,7 @@ function presBuild(){const B=[];let t=0;const maxY=document.documentElement.scro
 const pnow=()=>PR.acc+(PR.run?Math.max(0,performance.now()-PR.t0)*PSPD/1000:0);
 function setY(y){if(lenis)lenis.scrollTo(y,{immediate:true,force:true});else scrollTo(0,y)}
 function contY(b,t){return b.y0+(b.y1-b.y0)*clamp((t-b.s-GL)/Math.max(.1,b.d-GL))}
-function enter(i){const prev=PR.beats[PR.cur];PR.cur=i;const b=PR.beats[i];PR.slide=-1;
+function enter(i){const prev=PR.beats[PR.cur],fwd=PR.cur<i;PR.cur=i;const b=PR.beats[i];PR.slide=-1;if(fwd&&b.kind!=="sim")buildTo(b.kind==="cont"?b.y0:b.y);
   if(prev&&prev.kind==="sim"&&b.kind!=="sim")simClose();
   if(b.kind==="cont")smoothTo(b.y0,GL);else if(b.kind==="sim"){if(Math.abs(scrollY-b.y)>4)smoothTo(b.y,.6);simOpen(true)}else smoothTo(b.y,Math.min(1.6,Math.max(.6,b.d*.3)));
   if(b.kind==="slides")toSlide(0)}
@@ -1313,6 +1314,39 @@ function presFrame(now){if(!PR.on){$("clock").textContent="00:00 / 14:00";return
     if(b.kind==="play"){const f=(t-b.s)/b.d,j=f<.3?0:f<.55?1:f<.8?2:3;if(j!==PR.slide){PR.slide=j;$("pre").children[j].click();PG.run=true;$("prun").textContent="Pause"}}
     if(!SIM.loaded){const si=PR.beats.findIndex(x=>x.kind==="sim");if(si>=0&&PR.beats[si].s-t<120)simLoad()}}
   presUI()}
+
+/* ---------- page build: on every forward step, the swarm assembles the outlines of the next page ---------- */
+const bfx=$("buildfx"),bg=bfx.getContext("2d");let BUILD=null;
+function bfxSize(){const d=DP();bfx.width=innerWidth*d;bfx.height=innerHeight*d}
+function buildTo(ty){if(RM||!bfx)return;const H=innerHeight,W=innerWidth,els=[];
+  const boxy=(e,cs)=>{const bgc=cs.backgroundColor;return (bgc&&bgc!=="transparent"&&!/rgba\([^)]*,\s*0\)$/.test(bgc))||parseFloat(cs.borderTopWidth)>0||e.tagName==="CANVAS"||e.tagName==="TABLE"||/^H[12]$/.test(e.tagName)};
+  for(const s of secs){const t=s.offsetTop,b=t+s.offsetHeight;if(b<ty+60||t>ty+H)continue;const pin=s.classList.contains("pin")&&ty>=t-H*.5&&ty<=b-H;
+    for(const e of s.querySelectorAll("*")){if(els.length>=36)break;const w=e.offsetWidth,h=e.offsetHeight;if(w<70||h<26||h>H*.92||w>W*.98)continue;
+      const cs=getComputedStyle(e);if(cs.display==="none"||cs.visibility==="hidden"||cs.position==="fixed")continue;if(!boxy(e,cs))continue;
+      if(!pin){const y=docTop(e)-ty;if(y+h<70||y>H-20)continue}else if(parseFloat(cs.opacity)<.05)continue;
+      if(els.some(x=>x.contains(e)))continue;els.push(e)}}
+  if(!els.length)return;
+  const per=els.map(e=>2*(e.offsetWidth+e.offsetHeight)),tot=per.reduce((x,y)=>x+y,0),N=Math.min(innerWidth<700?200:380,Math.max(120,Math.round(tot/9))),pts=[];
+  let acc=0,k=0;const cum=per.map(v=>acc+=v);
+  for(let i=0;i<N;i++){const at=(i+Math.random()*.9)/N*tot;while(k<cum.length-1&&at>cum[k])k++;const base=k?cum[k-1]:0,src=parts[(Math.random()*parts.length)|0];
+    pts.push({e:els[k],s:(at-base)/per[k],x:src.x,y:src.y,vx:(Math.random()-.5)*6,vy:(Math.random()-.5)*6,c:src.c,z:3+Math.random()*4,d:Math.random()*.18})}
+  BUILD={t0:performance.now(),dur:1500,els,pts};SA=.08}
+function perim(r,s){const w=r.width,h=r.height,P=2*(w+h);let q=s*P;if(q<w)return[r.left+q,r.top];q-=w;if(q<h)return[r.right,r.top+q];q-=h;if(q<w)return[r.right-q,r.bottom];q-=w;return[r.left,r.bottom-q]}
+function buildFrame(now,dt){if(!BUILD){return}const t=(now-BUILD.t0)/BUILD.dur,d=DP(),k=Math.min(2,dt/16.7);
+  bg.setTransform(1,0,0,1,0,0);bg.clearRect(0,0,bfx.width,bfx.height);if(t>=1){BUILD=null;return}bg.setTransform(d,0,0,d,0,0);
+  const rects=new Map();for(const e of BUILD.els)rects.set(e,e.getBoundingClientRect());
+  /* the outlines light up as the particles arrive, then fade with them */
+  const glow=t<.35?0:t<.6?(t-.35)/.25:t<.78?1:Math.max(0,(1-t)/.22);
+  if(glow>0){bg.globalCompositeOperation="lighter";bg.lineWidth=1.4;
+    for(const e of BUILD.els){const r=rects.get(e),rad=Math.min(24,parseFloat(getComputedStyle(e).borderTopLeftRadius)||0);bg.strokeStyle=`rgba(65,211,238,${.55*glow})`;bg.beginPath();
+      if(bg.roundRect)bg.roundRect(r.left,r.top,r.width,r.height,rad);else bg.rect(r.left,r.top,r.width,r.height);bg.stroke()}}
+  bg.globalCompositeOperation="lighter";
+  for(const p of BUILD.pts){const r=rects.get(p.e),[tx,ty]=perim(r,p.s),lt=Math.max(0,(t-p.d)/(1-p.d));
+    if(lt<.62){const pull=.06+.22*Math.min(1,lt/.62);p.vx=p.vx*.8+(tx-p.x)*pull*k;p.vy=p.vy*.8+(ty-p.y)*pull*k;p.x+=p.vx*k*.6;p.y+=p.vy*k*.6}
+    else{p.x+=(tx-p.x)*.35;p.y+=(ty-p.y)*.35}
+    const a=t<.12?t/.12:t<.72?1:Math.max(0,(1-t)/.28),z=p.z*(1+.6*Math.sin(now/90+p.s*40)*(t>.5&&t<.8?1:0));
+    bg.globalAlpha=a;bg.drawImage(SPR[p.c],p.x-z,p.y-z,z*2,z*2)}
+  bg.globalAlpha=1;bg.globalCompositeOperation="source-over"}
 /* ---------- frame loop ---------- */
 const pinP=sec=>clamp((scrollY-sec.offsetTop)/Math.max(1,sec.offsetHeight-innerHeight));
 const vis=el=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight};
@@ -1331,8 +1365,8 @@ function frame(now){requestAnimationFrame(frame);if(lenis)lenis.raf(now);const d
   const s6=$("run");if(vis(s6)){const p=pinP(s6);cards(s6,p,RB);drawRun(100*p**1.5,now)}
   const s8=$("answer");if(vis(s8))drawAnswer(now);
   if(vis($("mini"))&&(!C4.base||C4.w!==$("mini").clientWidth))drawMini();
-  skyFrame(now,dt)}
-function resize(){SW=innerWidth;SH=innerHeight;const d=DP();sky.width=SW*d;sky.height=SH*d;measure();assignWords()}
+  skyFrame(now,dt);buildFrame(now,dt)}
+function resize(){SW=innerWidth;SH=innerHeight;const d=DP();sky.width=SW*d;sky.height=SH*d;if(typeof bfxSize==="function")bfxSize();measure();assignWords()}
 addEventListener("resize",()=>{clearTimeout(resize.t);resize.t=setTimeout(resize,120)});
 resize();(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{assignWords();for(const o of[C1,C2,C3,C4,C5])o.base=null;measure()});
 requestAnimationFrame(frame);
