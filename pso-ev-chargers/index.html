@@ -1319,11 +1319,16 @@ function presFrame(now){if(!PR.on){$("clock").textContent="00:00 / 14:00";return
 const bfx=$("buildfx"),bg=bfx.getContext("2d");let BUILD=null;
 function bfxSize(){const d=DP();bfx.width=innerWidth*d;bfx.height=innerHeight*d}
 function buildTo(ty){if(RM||!bfx)return;const H=innerHeight,W=innerWidth,els=[];
-  const boxy=(e,cs)=>{const bgc=cs.backgroundColor;return (bgc&&bgc!=="transparent"&&!/rgba\([^)]*,\s*0\)$/.test(bgc))||parseFloat(cs.borderTopWidth)>0||e.tagName==="CANVAS"||e.tagName==="TABLE"||/^H[12]$/.test(e.tagName)};
+  const alpha=c=>{const m=/rgba?\(([^)]+)\)/.exec(c||"");if(!m)return 0;const v=m[1].split(/[ ,\/]+/).filter(Boolean);return v.length>3?parseFloat(v[3]):1};
+  /* only real tiles: a rounded box with a visible fill or border. Headings, rows, chips, buttons and bars are not outlined. */
+  const boxy=(e,cs)=>{if(/^(H[1-6]|BUTTON|SPAN|A|P|TR|TD|TH|LI|FOOTER|HEADER|CANVAS|SVG|IMG|LABEL|INPUT|SELECT)$/.test(e.tagName)&&!(e.tagName==="P"&&parseFloat(cs.borderTopLeftRadius)>=6))return false;
+    if(e.classList.contains("tr")||e.classList.contains("bars")||e.classList.contains("split"))return false;
+    if((parseFloat(cs.borderTopLeftRadius)||0)<6)return false;
+    return alpha(cs.backgroundColor)>=.05||(parseFloat(cs.borderTopWidth)>=1&&alpha(cs.borderTopColor)>=.08)};
   for(const s of secs){const t=s.offsetTop,b=t+s.offsetHeight;if(b<ty+60||t>ty+H)continue;const pin=s.classList.contains("pin")&&ty>=t-H*.5&&ty<=b-H;
-    for(const e of s.querySelectorAll("*")){if(els.length>=36)break;const w=e.offsetWidth,h=e.offsetHeight;if(w<70||h<26||h>H*.92||w>W*.98)continue;
+    for(const e of s.querySelectorAll("*")){if(els.length>=36)break;const w=e.offsetWidth,h=e.offsetHeight;if(w<110||h<44||h>H*.92||w>W*.96)continue;
       const cs=getComputedStyle(e);if(cs.display==="none"||cs.visibility==="hidden"||cs.position==="fixed")continue;if(!boxy(e,cs))continue;
-      if(!pin){const y=docTop(e)-ty;if(y+h<70||y>H-20)continue}else if(parseFloat(cs.opacity)<.05)continue;
+      if(!pin){const y=docTop(e)-ty;if(y+h<70||y>H-20)continue}else{if(e.closest(".card")||parseFloat(cs.opacity)<.05)continue}   /* pinned cards swap and slide in: trace only the parts that stay put */
       if(els.some(x=>x.contains(e)))continue;els.push(e)}}
   if(!els.length)return;
   const per=els.map(e=>2*(e.offsetWidth+e.offsetHeight)),tot=per.reduce((x,y)=>x+y,0),N=Math.min(innerWidth<700?200:380,Math.max(120,Math.round(tot/9))),pts=[];
