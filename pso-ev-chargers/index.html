@@ -1379,8 +1379,13 @@ function buildFrame(now,dt){if(!BUILD){return}const t=(now-BUILD.t0)/BUILD.dur,d
 /* ---------- thank-you scene: the swarm builds a teddy bear and the words, then the bear waves, blinks, sends hearts ---------- */
 const THX=(()=>{
   const ov=$("thx"),cv=$("thxc"),g=cv.getContext("2d"),gl=document.createElement("canvas"),gg=gl.getContext("2d");
-  const FUR=["#e9a66b","#e39d61","#efb07a"],ARM=["#d48a52","#cd824a","#da935c"],CREAM="#f8e6c8",DARK="#2a1710",PINK="#ff8f7a",TIE="#ff5a47",KNOT="#d63e2d",BOLT="#ffcf4a",HEART="#ff6f86";
-  const STEP=3.8,BH=335,NECK=[0,-20],SHO=[64,-12],EYE_Y=-112;
+  // the same glowing dots as the PSO logo on the intro page: white core, coloured halo, added light
+  const SP=["#ff5a47","#41d3ee","#ffcf4a","#fff3dc"].map(c=>{const s=document.createElement("canvas");s.width=s.height=64;const q=s.getContext("2d"),gr=q.createRadialGradient(32,32,0,32,32,32);
+    gr.addColorStop(0,"#fff");gr.addColorStop(.12,c);gr.addColorStop(.35,c+"77");gr.addColorStop(1,c+"00");q.fillStyle=gr;q.fillRect(0,0,64,64);return s});
+  const mix=r=>r<.66?0:r<.88?1:2;   /* coral, cyan, yellow: the logo's mix */
+  const FUR="fur",CREAM="cream",TIE="tie",KNOT="tie",PINK="cream",BOLT="bolt";
+  const STEP=6.4,BH=335,NECK=[0,-20],SHO=[64,-12],EYE_Y=-112;
+  const hole=(x,y)=>inE(x,y,-30,EYE_Y,12.5,12.5)||inE(x,y,30,EYE_Y,12.5,12.5)||inE(x,y,0,-84,15,10)||(Math.abs(x)<3.6&&y>-78&&y<-66)||[-7,7].some(cx=>{const d=Math.hypot(x-cx,y+67);return y>-67&&d>4&&d<9.5});
   // shapes in bear units: x right, y down, bear spans y -190 (ears) to 145 (feet)
   const inE=(x,y,cx,cy,rx,ry,r=0)=>{const c=Math.cos(-r),s=Math.sin(-r),dx=x-cx,dy=y-cy,u=dx*c-dy*s,v=dx*s+dy*c;return(u*u)/(rx*rx)+(v*v)/(ry*ry)<=1};
   const inP=(x,y,P)=>{let o=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[c,d]=P[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)o=!o}return o};
@@ -1394,36 +1399,32 @@ const THX=(()=>{
     tie:[[(x,y)=>inP(x,y,[[-27,-31],[-27,-1],[0,-16]])||inP(x,y,[[27,-31],[27,-1],[0,-16]]),TIE],[(x,y)=>inE(x,y,0,-16,8,8),KNOT]],
     armR:[[(x,y)=>inE(x,y,84,24,22,46,-.45),"fur"],[(x,y)=>inE(x,y,100,57,13,11,-.45),CREAM]]};
   const ORDER=["body","bolt","armL","head","tie","face","armR"];
-  let P=[],HE=[],W=0,H=0,dpr=1,on=false,t0=0,last=0,built=0,raf=0,mx=0,my=0,hop=-9,lay=null,subShown=false,heartsAt=[];
+  let mt=-9,P=[],HE=[],W=0,H=0,dpr=1,on=false,t0=0,last=0,built=0,raf=0,mx=0,my=0,hop=-9,lay=null,subShown=false,heartsAt=[];
   function sampleBear(){const out=[];let n=0;
     for(const gname of ORDER){if(gname==="face")continue;const L=GROUPS[gname];
-      for(let y=-196;y<=150;y+=STEP)for(let x=-130;x<=130;x+=STEP){const jx=x+(((n*7919)%13)/13-.5)*.6,jy=y;n++;
-        let col=null;for(const[f,c]of L)if(f(jx,jy))col=c;if(!col)continue;
-        out.push({g:gname,x:jx,y:jy,c:col==="fur"?(gname[0]==="a"?ARM:FUR)[(n*31)%3]:col,s:1})}}
-    // face: eyes, sparkles, nose, smile, blush, drawn over the fur
-    for(const ex of[-30,30]){for(let y=-9;y<=9;y+=2.6)for(let x=-9;x<=9;x+=2.6)if(x*x+y*y<=81)out.push({g:"face",x:ex+x,y:EYE_Y+y,c:DARK,s:.82,eye:1});
-      out.push({g:"face",x:ex-3.2,y:EYE_Y-3.4,c:"#ffffff",s:1.05,eye:1,hl:1},{g:"face",x:ex+3,y:EYE_Y+3,c:"#ffffff",s:.5,eye:1,hl:1})}
-    for(let y=-8;y<=8;y+=2.4)for(let x=-13;x<=13;x+=2.4)if((x*x)/169+(y*y)/64<=1)out.push({g:"face",x,y:-84+y,c:DARK,s:.8});
-    for(let y=-76;y<=-67;y+=2.2)out.push({g:"face",x:0,y,c:DARK,s:.7});
-    for(const cx of[-7,7])for(let a=0;a<=Math.PI;a+=.32)out.push({g:"face",x:cx+7*Math.cos(a),y:-67+6*Math.sin(a),c:DARK,s:.7});
-    for(const cx of[-50,50])for(let y=-6;y<=6;y+=3)for(let x=-12;x<=12;x+=3)if((x*x)/144+(y*y)/36<=1)out.push({g:"face",x:cx+x,y:-80+y,c:"rgba(255,111,97,.55)",s:.9});
+      for(let y=-196;y<=150;y+=STEP)for(let x=-130;x<=130;x+=STEP){const jx=x+(Math.random()-.5)*STEP*.7,jy=y+(Math.random()-.5)*STEP*.7;n++;
+        let col=null;for(const[f,c]of L)if(f(jx,jy))col=c;if(!col)continue;if(gname==="head"&&hole(jx,jy))continue;
+        const r=Math.random(),ci=col==="fur"?mix(r):col==="cream"?(r<.55?2:3):col==="tie"?1:(r<.6?2:3);
+        out.push({g:gname,x:jx,y:jy,c:ci,s:col==="fur"?3.2+Math.random()*2.6:2.8+Math.random()*2})}}
+    // face: eyes are white sparks inside dark gaps; nose and smile are gaps in the glow
+    for(const ex of[-30,30])for(const[a,b,z]of[[0,0,4.6],[-3.4,-2.6,3],[3.2,2.4,2.4],[-3.6,2.6,2.2],[3.4,-3,2.2]])out.push({g:"face",x:ex+a,y:EYE_Y+b,c:3,s:z,eye:1});
     return out}
   function sampleText(fs,cx,cy){const c=document.createElement("canvas"),q=c.getContext("2d");q.font=`800 ${fs}px Syne, system-ui, sans-serif`;
     const lines=lay.stack?["Thank you!"]:["Thank","you!"],lh=fs*.98,tw=Math.max(...lines.map(s=>q.measureText(s).width));
     c.width=Math.ceil(tw+20);c.height=Math.ceil(lh*lines.length+fs*.4);q.font=`800 ${fs}px Syne, system-ui, sans-serif`;q.fillStyle="#fff";q.textBaseline="top";
-    lines.forEach((s,i)=>q.fillText(s,10,i*lh+fs*.08));const d=q.getImageData(0,0,c.width,c.height).data,st=Math.max(3.4,fs/30),out=[];
+    lines.forEach((s,i)=>q.fillText(s,10,i*lh+fs*.08));const d=q.getImageData(0,0,c.width,c.height).data,st=Math.max(5,fs/19),out=[];
     for(let y=0;y<c.height;y+=st)for(let x=0;x<c.width;x+=st)if(d[(Math.floor(y)*c.width+Math.floor(x))*4+3]>140){const f=x/c.width;
-      out.push({g:"text",X:cx-c.width/2+x,Y:cy-c.height/2+y,c:`rgb(255,${Math.round(lerp(207,90,f))},${Math.round(lerp(74,71,f))})`,s:1,u:f})}
+      out.push({g:"text",X:cx-c.width/2+x+(Math.random()-.5)*st*.6,Y:cy-c.height/2+y+(Math.random()-.5)*st*.6,c:mix(Math.random()),s:3+Math.random()*2.8,u:f})}
     return{pts:out,st}}
   function layout(){const wide=W>H*1.05;const bh=wide?Math.min(H*.66,W*.36):Math.min(H*.42,W*.7);const k=bh/BH;
     const bx=wide?W*.31:W/2,by=wide?H*.5+22*k:H*.34+22*k;const fs=wide?Math.min(W*.105,bh*.34):Math.min(W*.13,H*.1);
     lay={k,bx,by,stack:!wide,tx:wide?W*.66:W/2,ty:wide?H*.45:H*.7,fs}}
   function build(fly){layout();const bear=sampleBear(),tx=sampleText(lay.fs,lay.tx,lay.ty);lay.tst=tx.st;const old=P;P=[];
-    for(const p of bear){p.ph=Math.random()*6.28;p.d=fly?.15+(145-p.y)/BH*.95+Math.random()*.35:0;P.push(p)}
-    for(const p of tx.pts){p.ph=Math.random()*6.28;p.d=fly?1.05+p.u*.75+Math.random()*.3:0;P.push(p)}
-    for(let i=0;i<P.length;i++){const p=P[i],o=old[i];p.du=1.2+Math.random()*.5;p.sw=(Math.random()-.5)*140;
-      if(o&&!fly){p.px=o.px;p.py=o.py}else{const a=Math.random()*6.28,r=Math.max(W,H)*(.25+Math.random()*.6);p.sx=W/2+Math.cos(a)*r;p.sy=H/2+Math.sin(a)*r*.8;p.px=p.sx;p.py=p.sy}}
-    if(!fly)for(const p of P){p.d=-9;p.du=0}}
+    for(const p of bear){p.ph=Math.random()*6.28;p.d=fly?.35+(145-p.y)/BH*1.1+Math.random()*.4:-9;P.push(p)}
+    for(const p of tx.pts){p.ph=Math.random()*6.28;p.d=fly?1.5+p.u*.9+Math.random()*.35:-9;P.push(p)}
+    // the swarm starts scattered over the screen, like the sky on the intro page, then each dot is released to its spot
+    for(let i=0;i<P.length;i++){const p=P[i],o=old[i];
+      if(o&&!fly){p.px=o.px;p.py=o.py;p.vx=o.vx;p.vy=o.vy}else{p.px=Math.random()*W;p.py=Math.random()*H;p.vx=(Math.random()-.5)*2;p.vy=(Math.random()-.5)*2}}}
   function size(){W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;gl.width=Math.ceil(W/4);gl.height=Math.ceil(H/4)}
   // the little show: wave, blink, tilt with hearts, hop; loops every 9 s once built
   const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
@@ -1444,34 +1445,33 @@ const THX=(()=>{
     return[lay.bx+x*lay.k,lay.by+y*lay.k]}
   // hearts: each one gathers from sparks next to the bear's head, then floats up and fades
   const HP=(()=>{const poly=[];for(let a=0;a<6.283;a+=.15)poly.push([16*Math.sin(a)**3,-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))]);const o=[];
-    for(let y=-18;y<=18;y+=2.7)for(let x=-18;x<=18;x+=2.7)if(inP(x,y,poly))o.push([x,y]);return o})();
+    for(let y=-18;y<=18;y+=4.2)for(let x=-18;x<=18;x+=4.2)if(inP(x,y,poly))o.push([x,y]);return o})();
   function heart(x,y,sc,vx){HE.push({x,y,sc,vx,t:0,pts:HP.map(([a,b])=>({a,b,ox:(Math.random()-.5)*70,oy:(Math.random()-.5)*70}))})}
   function sparkHearts(n){for(let i=0;i<n;i++){const[hx,hy]=[lay.bx+(70+Math.random()*60)*lay.k,lay.by+(-170-Math.random()*40)*lay.k];heart(hx,hy,lay.k*(.5+Math.random()*.35),(Math.random()*.6+.2)*lay.k*30)}}
   function frame(now){if(!on)return;raf=requestAnimationFrame(frame);now/=1000;const dt=Math.min(.05,now-last||.016);last=now;const t=now-t0;
-    if(!built&&t>3.4){built=now;if(!subShown){subShown=true;$("thxsub").classList.add("on")}sparkHearts(3)}
+    if(!built&&t>3.9){built=now;if(!subShown){subShown=true;$("thxsub").classList.add("on")}sparkHearts(3)}
     const bt=built?now-built:-1;if(hop>=0)hop+=dt;if(hop>.9)hop=-9;
     const ps=pose(bt);
     if(bt>=0){const u=ps.u;for(const at of[4.3,4.9,5.5])if(u>=at&&heartsAt.indexOf(at)<0){heartsAt.push(at);sparkHearts(1)}if(u<4)heartsAt=[]}
-    g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);gg.setTransform(1,0,0,1,0,0);gg.clearRect(0,0,gl.width,gl.height);
-    const sz=STEP*lay.k*.74,tsz=lay.tst*.74,f=1-Math.exp(-dt*16);let fill="";
-    for(const p of P){const[tx,ty]=target(p,ps,now);const q=t-p.d;
-      if(q<0){p.px=p.sx;p.py=p.sy;const a=.25*(1+Math.sin(now*3+p.ph));g.globalAlpha=a;if(fill!==p.c){fill=p.c;g.fillStyle=fill}g.fillRect(p.px,p.py,1.6,1.6);continue}
-      if(q<p.du){const e=ease(q/p.du),nx=-(ty-p.sy),ny=tx-p.sx,nl=Math.hypot(nx,ny)||1,sw=Math.sin(e*Math.PI)*p.sw;p.px=lerp(p.sx,tx,e)+nx/nl*sw;p.py=lerp(p.sy,ty,e)+ny/nl*sw}
-      else{p.px+=(tx-p.px)*f;p.py+=(ty-p.py)*f}
-      const j=.35*Math.sin(now*3.1+p.ph),s=(p.g==="text"?tsz:sz)*p.s*(p.c===BOLT?.85+.3*Math.max(0,Math.sin(now*6+p.ph)):1);
-      g.globalAlpha=q<p.du?.55+.45*(q/p.du):1;if(fill!==p.c){fill=p.c;g.fillStyle=fill}g.fillRect(p.px-s/2+j,p.py-s/2-j,s,s);
-      if(p.c!==DARK){gg.fillStyle=p.c;gg.fillRect(p.px/4-.6,p.py/4-.6,1.2,1.2)}}
-    for(const h of HE){h.t+=dt;const k=clamp(h.t/.45),e=ease(k),a=h.t<1.6?1:clamp(1-(h.t-1.6)/.8);h.x+=h.vx*dt;h.y-=lay.k*42*dt*(h.t>.45?1:0);
-      g.globalAlpha=a;g.fillStyle=HEART;const s=Math.max(1.6,h.sc*2.4);for(const q of h.pts){const x=h.x+(q.a*h.sc)+q.ox*(1-e)*h.sc,y=h.y+(q.b*h.sc)+q.oy*(1-e)*h.sc+Math.sin(h.t*4+q.a)*.4;g.fillRect(x-s/2,y-s/2,s,s);gg.fillStyle=HEART;gg.fillRect(x/4-.6,y/4-.6,1.2,1.2)}}
-    HE=HE.filter(h=>h.t<2.4);fill="";g.globalAlpha=1;
-    g.save();g.globalCompositeOperation="lighter";g.globalAlpha=.32;g.filter="blur(6px)";g.drawImage(gl,0,0,W,H);g.restore()}
+    g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);g.globalCompositeOperation="lighter";
+    const k=Math.min(2.2,dt*60),zk=lay.k/1.6,live=built&&now-mt<2.5;
+    for(const p of P){const q=t-p.d;
+      if(q<0||RM&&q<0){p.vx=p.vx*.96+Math.sin(now/2.3+p.ph*3)*.03;p.vy=p.vy*.96+Math.cos(now/2.9+p.ph*2)*.03;}
+      else{let[tx,ty]=target(p,ps,now);if(p.g!=="face"){tx+=Math.sin(now*1.7+p.ph*3)*1.1;ty+=Math.cos(now*1.3+p.ph*2)*1.1}if(RM){p.px=tx;p.py=ty;p.vx=p.vy=0}else{p.vx=p.vx*.82+(tx-p.px)*.035*k;p.vy=p.vy*.82+(ty-p.py)*.035*k}}
+      if(live){const dx=p.px-mx,dy=p.py-my,d2=dx*dx+dy*dy;if(d2<9000){const d=Math.sqrt(d2)+1;p.vx+=dx/d*1.6*k;p.vy+=dy/d*1.6*k}}
+      p.px+=p.vx*k;p.py+=p.vy*k;
+      const z=p.s*(p.g==="text"?Math.max(.8,lay.fs/150):zk)*(p.c===2&&p.g==="bolt"?.8+.4*Math.max(0,Math.sin(now*6+p.ph)):1),a=q<0?.35:p.g==="face"?1:.9;
+      g.globalAlpha=a;g.drawImage(SP[p.c],p.px-z*2,p.py-z*2,z*4,z*4)}
+    for(const h of HE){h.t+=dt;const e=ease(clamp(h.t/.45)),a=h.t<1.6?1:clamp(1-(h.t-1.6)/.8);h.x+=h.vx*dt;h.y-=lay.k*42*dt*(h.t>.45?1:0);g.globalAlpha=a;
+      for(const q of h.pts){const x=h.x+q.a*h.sc+q.ox*(1-e)*h.sc,y=h.y+q.b*h.sc+q.oy*(1-e)*h.sc+Math.sin(h.t*4+q.a)*.4,z=Math.max(2.2,h.sc*3.2);g.drawImage(SP[0],x-z*2,y-z*2,z*4,z*4)}}
+    HE=HE.filter(h=>h.t<2.4);g.globalAlpha=1;g.globalCompositeOperation="source-over"}
   function open(){if(on)return;size();ov.hidden=false;requestAnimationFrame(()=>ov.classList.add("on"));if(typeof PR!=="undefined"&&PR.on&&PR.run)presPause();
     on=true;built=0;hop=-9;subShown=false;heartsAt=[];HE=[];$("thxsub").classList.remove("on");mx=W/2;my=H/2;
-    const go=()=>{build(!RM);t0=performance.now()/1000-(RM?3.4:0);last=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)};
+    const go=()=>{build(!RM);t0=performance.now()/1000-(RM?3.9:0);last=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)};
     (document.fonts&&document.fonts.load?document.fonts.load("800 80px Syne").catch(()=>{}):Promise.resolve()).then(go)}
   function close(){if(!on)return;on=false;ov.classList.remove("on");setTimeout(()=>{if(!on)ov.hidden=true},450);cancelAnimationFrame(raf)}
   $("thxbtn").onclick=open;$("thxx").onclick=close;
-  ov.addEventListener("pointermove",e=>{mx=e.clientX;my=e.clientY});
+  ov.addEventListener("pointermove",e=>{mx=e.clientX;my=e.clientY;if(e.pointerType==="mouse")mt=performance.now()/1000});
   cv.addEventListener("click",e=>{if(!built||!lay)return;const dx=(e.clientX-lay.bx)/lay.k,dy=(e.clientY-lay.by)/lay.k;if(Math.abs(dx)<130&&dy>-200&&dy<150){if(hop<0)hop=0;sparkHearts(4)}});
   addEventListener("resize",()=>{if(on){size();build(false)}});
   addEventListener("keydown",e=>{if(!on)return;e.stopImmediatePropagation();if(e.key==="Escape"){e.preventDefault();close()}else if(e.key===" "||e.key==="Enter"){e.preventDefault();if(built){if(hop<0)hop=0;sparkHearts(3)}}},true);
