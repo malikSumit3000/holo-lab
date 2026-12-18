@@ -1382,43 +1382,63 @@ const THX=(()=>{
   // the same glowing dots as the PSO logo on the intro page: white core, coloured halo, added light
   const SP=["#ff5a47","#41d3ee","#ffcf4a","#fff3dc"].map(c=>{const s=document.createElement("canvas");s.width=s.height=64;const q=s.getContext("2d"),gr=q.createRadialGradient(32,32,0,32,32,32);
     gr.addColorStop(0,"#fff");gr.addColorStop(.12,c);gr.addColorStop(.35,c+"77");gr.addColorStop(1,c+"00");q.fillStyle=gr;q.fillRect(0,0,64,64);return s});
-  const mix=r=>r<.66?0:r<.88?1:2;   /* coral, cyan, yellow: the logo's mix */
-  const FUR="fur",CREAM="cream",TIE="tie",KNOT="tie",PINK="cream",BOLT="bolt";
-  const STEP=6.4,BH=335,NECK=[0,-20],SHO=[64,-12],EYE_Y=-112;
-  const hole=(x,y)=>inE(x,y,-30,EYE_Y,12.5,12.5)||inE(x,y,30,EYE_Y,12.5,12.5)||inE(x,y,0,-84,15,10)||(Math.abs(x)<3.6&&y>-78&&y<-66)||[-7,7].some(cx=>{const d=Math.hypot(x-cx,y+67);return y>-67&&d>4&&d<9.5});
-  // shapes in bear units: x right, y down, bear spans y -190 (ears) to 145 (feet)
-  const inE=(x,y,cx,cy,rx,ry,r=0)=>{const c=Math.cos(-r),s=Math.sin(-r),dx=x-cx,dy=y-cy,u=dx*c-dy*s,v=dx*s+dy*c;return(u*u)/(rx*rx)+(v*v)/(ry*ry)<=1};
+  const pick=(r,a,b)=>r<a?0:r<a+b?2:1;   /* coral first, then yellow, then cyan */
+  const STEP=4.4,BH=335,NECK=[0,-20],SHO=[64,-12],EYE_Y=-112;
+  // shapes in bear units: x right, y down, bear spans y -190 (ears) to 145 (feet); m grows a shape by a margin
+  const inE=(x,y,cx,cy,rx,ry,r=0,m=0)=>{const c=Math.cos(-r),s=Math.sin(-r),dx=x-cx,dy=y-cy,u=dx*c-dy*s,v=dx*s+dy*c;return(u*u)/((rx+m)*(rx+m))+(v*v)/((ry+m)*(ry+m))<=1};
   const inP=(x,y,P)=>{let o=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[c,d]=P[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)o=!o}return o};
-  const BOLTP=[[6,-26],[-14,4],[-2,4],[-8,28],[14,-4],[2,-4],[10,-26]].map(([x,y])=>[x*1.25+2,y*1.25+16]);
-  // groups, drawn in this order; within a group each grid cell takes the topmost layer that covers it
-  const GROUPS={
-    body:[[(x,y)=>inE(x,y,-50,122,32,24)||inE(x,y,50,122,32,24)||inE(x,y,0,40,78,92),"fur"],[(x,y)=>inE(x,y,0,52,48,58),CREAM],[(x,y)=>inE(x,y,-50,125,17,13)||inE(x,y,50,125,17,13),CREAM]],
-    bolt:[[(x,y)=>inP(x,y,BOLTP),BOLT]],
-    armL:[[(x,y)=>inE(x,y,-40,26,22,46,-.95),"fur"],[(x,y)=>inE(x,y,-6,47,12,10,-.95),CREAM]],
-    head:[[(x,y)=>inE(x,y,-62,-160,30,30)||inE(x,y,62,-160,30,30)||inE(x,y,0,-95,82,80),"fur"],[(x,y)=>inE(x,y,-62,-160,16,16)||inE(x,y,62,-160,16,16),PINK],[(x,y)=>inE(x,y,0,-70,37,28),CREAM]],
-    tie:[[(x,y)=>inP(x,y,[[-27,-31],[-27,-1],[0,-16]])||inP(x,y,[[27,-31],[27,-1],[0,-16]]),TIE],[(x,y)=>inE(x,y,0,-16,8,8),KNOT]],
-    armR:[[(x,y)=>inE(x,y,84,24,22,46,-.45),"fur"],[(x,y)=>inE(x,y,100,57,13,11,-.45),CREAM]]};
+  const inPm=(x,y,P,m=0)=>inP(x,y,P)||m>0&&[[m,0],[-m,0],[0,m],[0,-m],[m*.7,m*.7],[-m*.7,m*.7],[m*.7,-m*.7],[-m*.7,-m*.7]].some(([a,b])=>inP(x+a,y+b,P));
+  const BOLTP=[[6,-26],[-14,4],[-2,4],[-8,28],[14,-4],[2,-4],[10,-26]].map(([x,y])=>[x*1.2+4,y*1.2+30]);
+  const TIEL=[[-28,-31],[-28,-1],[-2,-16]],TIER=[[28,-31],[28,-1],[2,-16]];
+  const S={
+    feet:(x,y,m=0)=>inE(x,y,-50,122,32,24,0,m)||inE(x,y,50,122,32,24,0,m),
+    torso:(x,y,m=0)=>inE(x,y,0,40,78,92,0,m),
+    belly:(x,y,m=0)=>inE(x,y,0,54,46,56,0,m),
+    pads:(x,y,m=0)=>inE(x,y,-50,126,16,12,0,m)||inE(x,y,50,126,16,12,0,m),
+    bolt:(x,y,m=0)=>inPm(x,y,BOLTP,m),
+    armL:(x,y,m=0)=>inE(x,y,-40,26,22,46,-.95,m),
+    pawL:(x,y,m=0)=>inE(x,y,-7,48,11,9,-.95,m),
+    skull:(x,y,m=0)=>inE(x,y,-62,-160,30,30,0,m)||inE(x,y,62,-160,30,30,0,m)||inE(x,y,0,-95,82,80,0,m),
+    inner:(x,y,m=0)=>inE(x,y,-62,-160,15,15,0,m)||inE(x,y,62,-160,15,15,0,m),
+    muzzle:(x,y,m=0)=>inE(x,y,0,-70,37,28,0,m),
+    tie:(x,y,m=0)=>inPm(x,y,TIEL,m)||inPm(x,y,TIER,m)||inE(x,y,0,-16,8,8,0,m),
+    armR:(x,y,m=0)=>inE(x,y,84,24,22,46,-.45,m),
+    pawR:(x,y,m=0)=>inE(x,y,101,58,12,10,-.45,m)};
+  const face=(x,y)=>inE(x,y,-30,EYE_Y,13,13)||inE(x,y,30,EYE_Y,13,13)||inE(x,y,0,-86,14,9.5)||(Math.abs(x)<3.2&&y>-79&&y<-67)||[-7.5,7.5].some(cx=>{const d=Math.hypot(x-cx,y+67);return y>-67.5&&d>4.4&&d<9.6});
+  // each group: [shape, kind] layers (later wins), plus shapes it leaves a gap around so parts read apart
+  const G=3.6,GROUPS={
+    body:{L:[[(x,y)=>S.feet(x,y)||S.torso(x,y),"fur",["belly","pads"]],[S.belly,"light"],[S.pads,"light"]],cut:(x,y)=>S.skull(x,y,G)||S.armL(x,y,G)||S.bolt(x,y,G)||S.tie(x,y,G)},
+    bolt:{L:[[S.bolt,"bolt"]],cut:(x,y)=>S.armL(x,y,1)},
+    armL:{L:[[S.armL,"fur",["pawL"]],[S.pawL,"light"]]},
+    head:{L:[[S.skull,"fur",["inner","muzzle"]],[S.inner,"light"],[S.muzzle,"light"]],cut:(x,y)=>S.tie(x,y,G)||face(x,y)},
+    tie:{L:[[S.tie,"tie"]]},
+    armR:{L:[[S.armR,"fur",["pawR"]],[S.pawR,"light"]]}};
   const ORDER=["body","bolt","armL","head","tie","face","armR"];
   let mt=-9,P=[],HE=[],W=0,H=0,dpr=1,on=false,t0=0,last=0,built=0,raf=0,mx=0,my=0,hop=-9,lay=null,subShown=false,heartsAt=[];
-  function sampleBear(){const out=[];let n=0;
-    for(const gname of ORDER){if(gname==="face")continue;const L=GROUPS[gname];
-      for(let y=-196;y<=150;y+=STEP)for(let x=-130;x<=130;x+=STEP){const jx=x+(Math.random()-.5)*STEP*.7,jy=y+(Math.random()-.5)*STEP*.7;n++;
-        let col=null;for(const[f,c]of L)if(f(jx,jy))col=c;if(!col)continue;if(gname==="head"&&hole(jx,jy))continue;
-        const r=Math.random(),ci=col==="fur"?mix(r):col==="cream"?(r<.55?2:3):col==="tie"?1:(r<.6?2:3);
-        out.push({g:gname,x:jx,y:jy,c:ci,s:col==="fur"?3.2+Math.random()*2.6:2.8+Math.random()*2})}}
-    // face: eyes are white sparks inside dark gaps; nose and smile are gaps in the glow
-    for(const ex of[-30,30])for(const[a,b,z]of[[0,0,4.6],[-3.4,-2.6,3],[3.2,2.4,2.4],[-3.6,2.6,2.2],[3.4,-3,2.2]])out.push({g:"face",x:ex+a,y:EYE_Y+b,c:3,s:z,eye:1});
+  function dot(g,x,y,kind,edge){const r=Math.random();
+    const c=kind==="fur"?(edge?(r<.85?0:2):pick(r,.86,.11)):kind==="light"?(r<.6?2:3):kind==="tie"?1:(r<.7?1:3);
+    const s=(kind==="fur"?2.1+Math.random()*1.1:2+Math.random()*1)*(edge?1.15:1);
+    return{g,x,y,c,s,a:edge?1:kind==="fur"?.7:.85}}
+  function sampleBear(){const out=[];
+    for(const gname of ORDER){if(gname==="face")continue;const{L,cut}=GROUPS[gname];const any=(x,y)=>L.some(([f])=>f(x,y));
+      for(let y=-196;y<=150;y+=STEP)for(let x=-134;x<=134;x+=STEP){const jx=x+(Math.random()-.5)*STEP*.4+(Math.floor((y+196)/STEP)%2)*STEP*.5,jy=y+(Math.random()-.5)*STEP*.4;
+        let lay_=null;for(const l of L)if(l[0](jx,jy))lay_=l;if(!lay_)continue;if(cut&&cut(jx,jy))continue;
+        if(lay_[2]&&lay_[2].some(n=>S[n](jx,jy,G)))continue;   /* thin dark seam round the muzzle, belly, ears and paws */
+        const e=STEP*.95,edge=[[e,0],[-e,0],[0,e],[0,-e]].some(([a,b])=>!any(jx+a,jy+b)||(cut&&cut(jx+a,jy+b))||(lay_[2]&&lay_[2].some(n=>S[n](jx+a,jy+b,G))))||lay_[1]!=="fur"&&[[e,0],[-e,0],[0,e],[0,-e]].some(([a,b])=>!lay_[0](jx+a,jy+b));
+        out.push(dot(gname,jx,jy,lay_[1],edge))}}
+    // eyes: a bright spark and a small catch-light inside each dark gap; they blink
+    for(const ex of[-30,30])out.push({g:"face",x:ex,y:EYE_Y+.5,c:3,s:4.4,a:1,eye:1},{g:"face",x:ex-3.6,y:EYE_Y-3.8,c:3,s:1.9,a:1,eye:1});
     return out}
   function sampleText(fs,cx,cy){const c=document.createElement("canvas"),q=c.getContext("2d");q.font=`800 ${fs}px Syne, system-ui, sans-serif`;
     const lines=lay.stack?["Thank you!"]:["Thank","you!"],lh=fs*.98,tw=Math.max(...lines.map(s=>q.measureText(s).width));
     c.width=Math.ceil(tw+20);c.height=Math.ceil(lh*lines.length+fs*.4);q.font=`800 ${fs}px Syne, system-ui, sans-serif`;q.fillStyle="#fff";q.textBaseline="top";
-    lines.forEach((s,i)=>q.fillText(s,10,i*lh+fs*.08));const d=q.getImageData(0,0,c.width,c.height).data,st=Math.max(5,fs/19),out=[];
+    lines.forEach((s,i)=>q.fillText(s,10,i*lh+fs*.08));const d=q.getImageData(0,0,c.width,c.height).data,st=Math.max(3.8,fs/30),out=[];
     for(let y=0;y<c.height;y+=st)for(let x=0;x<c.width;x+=st)if(d[(Math.floor(y)*c.width+Math.floor(x))*4+3]>140){const f=x/c.width;
-      out.push({g:"text",X:cx-c.width/2+x+(Math.random()-.5)*st*.6,Y:cy-c.height/2+y+(Math.random()-.5)*st*.6,c:mix(Math.random()),s:3+Math.random()*2.8,u:f})}
+      out.push({g:"text",X:cx-c.width/2+x+(Math.random()-.5)*st*.6,Y:cy-c.height/2+y+(Math.random()-.5)*st*.6,c:pick(Math.random(),.7,.18),s:2.1+Math.random()*1.2,a:.9,u:f})}
     return{pts:out,st}}
   function layout(){const wide=W>H*1.05;const bh=wide?Math.min(H*.66,W*.36):Math.min(H*.42,W*.7);const k=bh/BH;
-    const bx=wide?W*.31:W/2,by=wide?H*.5+22*k:H*.34+22*k;const fs=wide?Math.min(W*.105,bh*.34):Math.min(W*.13,H*.1);
-    lay={k,bx,by,stack:!wide,tx:wide?W*.66:W/2,ty:wide?H*.45:H*.7,fs}}
+    const bx=wide?W*.27:W/2,by=wide?H*.5+22*k:H*.33+22*k;const fs=wide?Math.min(W*.092,bh*.3):Math.min(W*.13,H*.1);
+    lay={k,bx,by,stack:!wide,tx:wide?W*.695:W/2,ty:wide?H*.46:H*.72,fs}}
   function build(fly){layout();const bear=sampleBear(),tx=sampleText(lay.fs,lay.tx,lay.ty);lay.tst=tx.st;const old=P;P=[];
     for(const p of bear){p.ph=Math.random()*6.28;p.d=fly?.35+(145-p.y)/BH*1.1+Math.random()*.4:-9;P.push(p)}
     for(const p of tx.pts){p.ph=Math.random()*6.28;p.d=fly?1.5+p.u*.9+Math.random()*.35:-9;P.push(p)}
@@ -1447,7 +1467,7 @@ const THX=(()=>{
   const HP=(()=>{const poly=[];for(let a=0;a<6.283;a+=.15)poly.push([16*Math.sin(a)**3,-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))]);const o=[];
     for(let y=-18;y<=18;y+=4.2)for(let x=-18;x<=18;x+=4.2)if(inP(x,y,poly))o.push([x,y]);return o})();
   function heart(x,y,sc,vx){HE.push({x,y,sc,vx,t:0,pts:HP.map(([a,b])=>({a,b,ox:(Math.random()-.5)*70,oy:(Math.random()-.5)*70}))})}
-  function sparkHearts(n){for(let i=0;i<n;i++){const[hx,hy]=[lay.bx+(70+Math.random()*60)*lay.k,lay.by+(-170-Math.random()*40)*lay.k];heart(hx,hy,lay.k*(.5+Math.random()*.35),(Math.random()*.6+.2)*lay.k*30)}}
+  function sparkHearts(n){for(let i=0;i<n;i++){const[hx,hy]=[lay.bx+(112+Math.random()*50)*lay.k,lay.by+(-150-Math.random()*40)*lay.k];heart(hx,hy,lay.k*(.5+Math.random()*.35),(Math.random()*.6+.2)*lay.k*30)}}
   function frame(now){if(!on)return;raf=requestAnimationFrame(frame);now/=1000;const dt=Math.min(.05,now-last||.016);last=now;const t=now-t0;
     if(!built&&t>3.9){built=now;if(!subShown){subShown=true;$("thxsub").classList.add("on")}sparkHearts(3)}
     const bt=built?now-built:-1;if(hop>=0)hop+=dt;if(hop>.9)hop=-9;
@@ -1460,8 +1480,8 @@ const THX=(()=>{
       else{let[tx,ty]=target(p,ps,now);if(p.g!=="face"){tx+=Math.sin(now*1.7+p.ph*3)*1.1;ty+=Math.cos(now*1.3+p.ph*2)*1.1}if(RM){p.px=tx;p.py=ty;p.vx=p.vy=0}else{p.vx=p.vx*.82+(tx-p.px)*.035*k;p.vy=p.vy*.82+(ty-p.py)*.035*k}}
       if(live){const dx=p.px-mx,dy=p.py-my,d2=dx*dx+dy*dy;if(d2<9000){const d=Math.sqrt(d2)+1;p.vx+=dx/d*1.6*k;p.vy+=dy/d*1.6*k}}
       p.px+=p.vx*k;p.py+=p.vy*k;
-      const z=p.s*(p.g==="text"?Math.max(.8,lay.fs/150):zk)*(p.c===2&&p.g==="bolt"?.8+.4*Math.max(0,Math.sin(now*6+p.ph)):1),a=q<0?.35:p.g==="face"?1:.9;
-      g.globalAlpha=a;g.drawImage(SP[p.c],p.px-z*2,p.py-z*2,z*4,z*4)}
+      const z=p.s*(p.g==="text"?Math.max(.8,lay.fs/130):zk)*(p.c===2&&p.g==="bolt"?.8+.4*Math.max(0,Math.sin(now*6+p.ph)):1),a=q<0?.35:p.a;
+      g.globalAlpha=a;g.drawImage(SP[p.c],p.px-z*1.7,p.py-z*1.7,z*3.4,z*3.4)}
     for(const h of HE){h.t+=dt;const e=ease(clamp(h.t/.45)),a=h.t<1.6?1:clamp(1-(h.t-1.6)/.8);h.x+=h.vx*dt;h.y-=lay.k*42*dt*(h.t>.45?1:0);g.globalAlpha=a;
       for(const q of h.pts){const x=h.x+q.a*h.sc+q.ox*(1-e)*h.sc,y=h.y+q.b*h.sc+q.oy*(1-e)*h.sc+Math.sin(h.t*4+q.a)*.4,z=Math.max(2.2,h.sc*3.2);g.drawImage(SP[0],x-z*2,y-z*2,z*4,z*4)}}
     HE=HE.filter(h=>h.t<2.4);g.globalAlpha=1;g.globalCompositeOperation="source-over"}
